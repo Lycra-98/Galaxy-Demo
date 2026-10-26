@@ -2,7 +2,9 @@
     <div class="login-page">
         <el-card class="login-card" shadow="always">
             <div class="brand">
-                <img class="logo" src="/static/logo.png" alt="logo" />
+                <!-- 必须用 :src 绑定：静态 src="/static/..." 会被 Vite 的 plugin-vue
+                     当成模块去解析（webpack 不会），构建报 UNRESOLVED_IMPORT -->
+                <img class="logo" :src="logoUrl" alt="logo" />
                 <div class="brand-text">
                     <div class="brand-title">{{ appName }}</div>
                     <div class="brand-sub">登录</div>
@@ -65,6 +67,9 @@ import $curl from '$elpisCommon/curl.js';
 
 // serverStart(options) 里的 name 会通过模板注入到 window.options
 const appName = (window.options && window.options.name) || 'elpis-demo';
+
+// 框架的静态资源由 Koa 从 app/public 提供，不能写成模板里的静态 src（见上方注释）
+const logoUrl = '/static/logo.png';
 
 const DEFAULT_REDIRECT = '/view/dashboard/schema?key=product&proj_key=demo';
 
