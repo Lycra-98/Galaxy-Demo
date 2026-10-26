@@ -1,154 +1,163 @@
 /**
- * 人员 / 用户数据（纯内存，演示用）
+ * 人员 Service —— 数据落 MySQL（demo_user）
  *
- * 框架侧对应：elpis-core/loader/service.js 扫 cwd/app/service/**\/*.js
- * 挂在 app.service.user，由 loader 实例化一次，所以内存数据跨请求保持
+ * 框架侧对应：
+ *   elpis-core/loader/extend.js     app.database = knex(app.config.db)
+ *   elpis-core/loader/service.js    扫 cwd/app/service/**\/*.js，挂到 app.service.user
  *
- * 密码不存明文：scrypt(password, salt) 派生 32 字节
- * 注意：演示用的 seed 密码是写死在这儿的，真实项目请接数据库并换掉
+ * 密码不存明文：scrypt(password, salt) 派生 32 字节，
+ * 校验用 timingSafeEqual，见 app/lib/password.js
  */
-const crypto = require('crypto');
 const { Service } = require('elpis');
+const passwordLib = require('../lib/password');
 
-// 下拉选项，前端 model 里也会用到同样的值
+const TABLE = 'demo_user';
+
 const ROLE_LIST = ['管理员', '普通用户'];
 const STATUS_LIST = ['启用', '停用'];
-
-function hashPassword(password, salt) {
-    return crypto.scryptSync(String(password), salt, 32).toString('hex');
-}
-
-const SEED = [
-    { id: 1, username: 'admin', name: '超级管理员', role: '管理员', status: '启用', salt: 'seed-admin-0001', password: 'admin123', createdAt: '2024-01-01 09:00:00' },
-    { id: 2, username: 'zhangsan', name: '张三', role: '普通用户', status: '启用', salt: 'seed-zhangsan-02', password: 'user123', createdAt: '2024-02-11 10:20:00' },
-    { id: 3, username: 'lisi', name: '李四', role: '普通用户', status: '启用', salt: 'seed-lisi-0003', password: 'user123', createdAt: '2024-03-05 14:35:00' },
-    { id: 4, username: 'wangwu', name: '王五', role: '普通用户', status: '停用', salt: 'seed-wangwu-04', password: 'user123', createdAt: '2024-04-18 16:02:00' }
-];
 
 module.exports = (app) => {
     // Service.Base 是工厂函数 (app) => class，必须调用一次拿到类
     const BaseService = Service.Base(app);
 
+    const db = () => app.database;
+
     return class UserService extends BaseService {
-        constructor() {
-            super();
-
-            this.rows = SEED.map(({ password, ...rest }) => ({
-                ...rest,
-                passwordHash: hashPassword(password, rest.salt)
-            }));
-            this.nextId = SEED.length + 1;
-
-            // 列表接口不能吐出密码相关字段
-            this.toDTO = this.toDTO.bind(this);
-        }
-
-        /** 去掉 passwordHash / salt，返回可直接给前端的对象 */
+        /** 数据库行 → 前端对象（去掉 salt / password_hash） */
         toDTO(row) {
             if (!row) { return null; }
-            const { passwordHash, salt, ...dto } = row;
-            return dto;
-        }
-
-        list({ keyword, role, status, page, size } = {}) {
-            let result = this.rows;
-
-            if (keyword) {
-                const k = String(keyword).trim();
-                result = result.filter(row =>
-                    row.username.includes(k) || row.name.includes(k)
-                );
-            }
-            if (role) { result = result.filter(row => row.role === role); }
-            if (status) { result = result.filter(row => row.status === status); }
-
-            const p = page && page > 0 ? Number(page) : 1;
-            const s = size && size > 0 ? Number(size) : 50;
-            const start = (p - 1) * s;
 
             return {
-                total: result.length,
-                list: result.slice(start, start + s).map(this.toDTO)
+                id: row.id,
+                username: row.username,
+                name: row.name,
+                role: row.role,
+                status: row.status,
+                lastLoginAt: app.format.dateTime(row.last_login_at),
+                createdAt: app.format.dateTime(row.created_at)
             };
         }
 
-        find(id) {
-            return this.rows.find(row => row.id === Number(id)) || null;
+        async list({ keyword, role, status, page, size } = {}) {
+            const query = db()(TABLE);
+
+            if (keyword) {
+                const k = String(keyword).trim();
+                // 注意要用函数形式的 where，否则 orWhere 会把前面的条件带偏
+                query.where(function () {
+                    this.where('username', 'like', `%${k}%`).orWhere('name', 'like', `%${k}%`);
+                });
+            }
+            if (role) { query.where('role', role); }
+            if (status) { query.where('status', status); }
+
+            const [{ total }] = await query.clone().count({ total: '*' });
+
+            const p = page && Number(page) > 0 ? Number(page) : 1;
+            const s = size && Number(size) > 0 ? Number(size) : 50;
+
+            const rows = await query.clone()
+                .select('*')
+                .orderBy('id', 'asc')
+                .limit(s)
+                .offset((p - 1) * s);
+
+            return {
+                total: Number(total),
+                list: rows.map(row => this.toDTO(row))
+            };
         }
 
-        findByUsername(username) {
-            return this.rows.find(row => row.username === String(username || '').trim()) || null;
+        /** 原始行（含 salt / password_hash），给登录校验用 */
+        async find(id) {
+            if (id === undefined || id === null || id === '') { return null; }
+            return await db()(TABLE).where('id', Number(id)).first() || null;
+        }
+
+        async findByUsername(username) {
+            const name = String(username || '').trim();
+            if (!name) { return null; }
+            return await db()(TABLE).where('username', name).first() || null;
         }
 
         /**
          * 校验账号密码
          * @returns 命中返回原始行（含 role/status），否则 null
          */
-        verify(username, password) {
-            const row = this.findByUsername(username);
+        async verify(username, password) {
+            const row = await this.findByUsername(username);
             if (!row) { return null; }
 
-            const input = hashPassword(password, row.salt);
-            // 长度不等时 timingSafeEqual 会抛错，先比长度
-            if (input.length !== row.passwordHash.length) { return null; }
-
-            return crypto.timingSafeEqual(Buffer.from(input), Buffer.from(row.passwordHash)) ? row : null;
+            return passwordLib.verify(password, row.salt, row.password_hash) ? row : null;
         }
 
-        create(input = {}) {
+        async create(input = {}) {
             const username = String(input.username || '').trim();
             if (!username) { return { error: '账号不能为空' }; }
-            if (this.findByUsername(username)) { return { error: `账号已存在: ${username}` }; }
 
-            const salt = crypto.randomBytes(8).toString('hex');
-            const row = {
-                id: this.nextId++,
-                username,
-                name: input.name || username,
-                role: ROLE_LIST.includes(input.role) ? input.role : '普通用户',
-                status: STATUS_LIST.includes(input.status) ? input.status : '启用',
+            if (await this.findByUsername(username)) {
+                return { error: `账号已存在: ${username}` };
+            }
+
+            const salt = passwordLib.makeSalt();
+
+            try {
+                const [insertId] = await db()(TABLE).insert({
+                    username,
+                    name: input.name || username,
+                    role: ROLE_LIST.includes(input.role) ? input.role : '普通用户',
+                    status: STATUS_LIST.includes(input.status) ? input.status : '启用',
+                    salt,
+                    password_hash: passwordLib.hash(input.password || '123456', salt)
+                });
+
+                return { row: this.toDTO(await this.find(insertId)) };
+            } catch (error) {
+                // username 上有唯一索引，并发下可能撞车
+                if (error && error.code === 'ER_DUP_ENTRY') {
+                    return { error: `账号已存在: ${username}` };
+                }
+                throw error;
+            }
+        }
+
+        async update(id, input = {}) {
+            const exists = await this.find(id);
+            if (!exists) { return { error: `人员不存在: ${id}` }; }
+
+            const patch = {};
+            if (input.name !== undefined) { patch.name = input.name; }
+            if (input.role !== undefined && ROLE_LIST.includes(input.role)) { patch.role = input.role; }
+            if (input.status !== undefined && STATUS_LIST.includes(input.status)) { patch.status = input.status; }
+
+            if (Object.keys(patch).length) {
+                await db()(TABLE).where('id', Number(id)).update(patch);
+            }
+
+            return { row: this.toDTO(await this.find(id)) };
+        }
+
+        async remove(id) {
+            const affected = await db()(TABLE).where('id', Number(id)).del();
+            return affected > 0;
+        }
+
+        async resetPassword(id, password) {
+            const exists = await this.find(id);
+            if (!exists) { return false; }
+
+            const salt = passwordLib.makeSalt();
+            await db()(TABLE).where('id', Number(id)).update({
                 salt,
-                passwordHash: hashPassword(input.password || '123456', salt),
-                createdAt: new Date().toISOString().slice(0, 19).replace('T', ' ')
-            };
+                password_hash: passwordLib.hash(password || '123456', salt)
+            });
 
-            this.rows.unshift(row);
-            return { row: this.toDTO(row) };
-        }
-
-        update(id, input = {}) {
-            const row = this.find(id);
-            if (!row) { return { error: `人员不存在: ${id}` }; }
-
-            if (input.name !== undefined) { row.name = input.name; }
-            if (input.role !== undefined && ROLE_LIST.includes(input.role)) { row.role = input.role; }
-            if (input.status !== undefined && STATUS_LIST.includes(input.status)) { row.status = input.status; }
-
-            return { row: this.toDTO(row) };
-        }
-
-        remove(id) {
-            const index = this.rows.findIndex(row => row.id === Number(id));
-            if (index < 0) { return false; }
-            this.rows.splice(index, 1);
             return true;
         }
 
-        resetPassword(id, password) {
-            const row = this.find(id);
-            if (!row) { return false; }
-
-            const salt = crypto.randomBytes(8).toString('hex');
-            row.salt = salt;
-            row.passwordHash = hashPassword(password || '123456', salt);
-            return true;
-        }
-
-        /** 记录一下最近登录时间，纯演示 */
-        touchLogin(id) {
-            const row = this.find(id);
-            if (!row) { return; }
-            row.lastLoginAt = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        /** 记录最近登录时间 */
+        async touchLogin(id) {
+            await db()(TABLE).where('id', Number(id)).update({ last_login_at: db().fn.now() });
         }
     };
 };

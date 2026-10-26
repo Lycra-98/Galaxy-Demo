@@ -7,9 +7,12 @@
     "dev": "set \"_ENV=local\"&& nodemon server.js",
     "build:dev": "node build.js",
     "build:prod": "node build.js --prod",
+    "db:init": "node ./db/init.js",
     "start": "node server.js"
   },
   "dependencies": {
-    "elpis": "file:../elpis"
+    "elpis": "file:../elpis",
+    "mysql2": "^3.24.6",
+    "jsonwebtoken": "^9.0.2"
   }
 }

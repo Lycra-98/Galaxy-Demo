@@ -26,15 +26,21 @@ npm install --install-links
 
 ## 跑起来
 
+前置：需要一个能连的 MySQL（本项目用 docker 起的，`root / admin`，端口 3306）。
+
 ```bash
 # 1. 装依赖（会把 ../elpis 打包成一份副本装进来）
 npm install --install-links
 
-# 2. 生成页面模板（产物落 app/public/dist/，共 4 个 .tpl）
+# 2. 建库建表 + 灌初始数据（幂等，可重复跑）
+npm run db:init
+# 要清空重来：npm run db:init -- --reset
+
+# 3. 生成页面模板（产物落 app/public/dist/，共 4 个 .tpl）
 npm run build:prod      # 一次性生产构建
 # 或者 npm run build:dev  ← 起 webpack dev server(9002)，带 HMR，需要另开终端
 
-# 3. 起 Koa（8080）
+# 4. 起 Koa（8080）
 npm run dev
 ```
 
@@ -48,6 +54,63 @@ npm run dev
 | `zhangsan` | `user123` | 普通用户 | 正常登录 |
 | `lisi` | `user123` | 普通用户 | 正常登录 |
 | `wangwu` | `user123` | 普通用户 | **已停用**，登录返回 40102 |
+
+## 数据落库（MySQL）
+
+数据不是内存 mock，全落在 MySQL 的 `elpis_demo` 库里。
+
+### 表的来龙去脉
+
+```
+db/schema.sql     建库建表的唯一事实来源（含索引 / 唯一键 / 时间戳）
+db/init.js        npm run db:init 执行它：建库 → 建表 → 空表时灌种子数据
+```
+
+| 表 | 说明 |
+|----|------|
+| `demo_user` | 人员。`uk_username` 唯一索引；`salt` + `password_hash` 存 scrypt 派生结果（64 字符）；`last_login_at` 登录时更新 |
+| `demo_product` | 商品。`price` 用 `DECIMAL(10,2)` 存，不丢精度 |
+
+### 连接是怎么接上的
+
+框架已经预留了位置，业务只需要写配置：
+
+```js
+// config/config.default.js
+db: { client: 'mysql2', connection: { ... }, pool: { min: 0, max: 10 } }
+```
+
+```
+elpis/app/extend/database.js   →  const { db } = app.config;
+                                  return require('knex')(db);
+elpis-core/loader/extend.js    →  app.database = <上面那个 knex 实例>
+业务 service                    →  app.database('demo_user').where(...)
+```
+
+**业务代码不需要自己建连接池**，直接用 `app.database`。
+
+### 为什么驱动是 mysql2 而不是 mysql
+
+`mysql@2.18` 不支持 `caching_sha2_password`，而 MySQL 8.0.34 起弃用、**9.0 起彻底移除** `mysql_native_password`，
+所以老驱动连新版本 MySQL 会直接握手失败。框架的依赖已从 `mysql` 换成 `mysql2`，`knex` 配 `client: 'mysql2'`。
+
+### 为什么 service 全是 async
+
+落库后方法都返回 Promise，controller 里必须 `await`；`authService.currentUser()` 也要回查用户表
+（这样「账号被停用 / 被删」能立刻生效，不用等 token 过期），所以两个登录校验中间件也改成了 `await`。
+
+### 自己验证「真的落库了」
+
+```bash
+# 应用接口写一条
+curl -X POST http://127.0.0.1:8080/api/proj/product ...
+
+# 绕开应用直接查库
+docker exec -it hello-mysql mysql -uroot -padmin -e \
+  "SELECT * FROM elpis_demo.demo_product ORDER BY id DESC LIMIT 3"
+
+# 重启服务，数据还在 → 真落库
+```
 
 ## 登录 / 登出 / 登录校验
 
@@ -101,17 +164,21 @@ app/pages/widgets/header-container/user-panel.vue     → 头像 + 姓名 + 角�
 |------|------|---------------|
 | `server.js` | 调用 `serverStart()` 启动 | `elpis/index.js` |
 | `build.js` | 调用 `frontendBuild()` 构建 | `elpis/app/webpack/{dev,prod}.js` |
-| `config/config.default.js` | 业务配置（含 `jwt.secret`） | `elpis-core/loader/config.js` |
+| `config/config.default.js` | 业务配置（`jwt.secret` / `db`） | `elpis-core/loader/config.js` |
 | `model/dashboard/model.js` | 页面元数据：菜单 / schema / 表格 / 表单 | `elpis/model/index.js` |
 | `model/dashboard/project/demo.js` | `proj_key=demo` 的项目覆盖层 | 同上 |
 | `app/controller/{product,auth,user}.js` | 业务控制器 | `elpis-core/loader/controller.js` |
-| `app/service/{product,auth,user}.js` | 业务服务（内存数据） | `elpis-core/loader/service.js` |
+| `app/service/{product,auth,user}.js` | 业务服务（走 `app.database` 查 MySQL） | `elpis-core/loader/service.js` |
+| `app/extend/format.js` | 时间格式化 → `app.format` | `elpis-core/loader/extend.js` |
+| `app/lib/password.js` | scrypt 派生 / 校验（普通模块，不被 loader 扫） | — |
 | `app/router/{product,auth,user}.js` | 业务路由 | `elpis-core/loader/router.js` |
 | `app/router-schema/{product,auth,user}.js` | 参数校验规则 | `elpis-core/loader/router-schema.js` |
 | `app/middleware.js` | 挂业务中间件 | `elpis-core/index.js` |
 | `app/middleware/{auth,page-auth}.js` | 登录校验 | `elpis-core/loader/middleware.js` |
 | `app/pages/login/` | 登录页（业务唯一的新增页面） | webpack 业务树扫描 |
 | `app/pages/widgets/header-container/` | 头部用户面板 | `$bussinessHeaderConfig` 扩展位 |
+| `db/schema.sql` | 建库建表 DDL | — |
+| `db/init.js` | `npm run db:init` 执行：建库 + 建表 + 灌种子 | — |
 
 > 本仓**故意不提供** `app/view/entry.tpl` 和 `app/webpack/`。
 > 那些由框架提供——这也正是框架作为 npm 包被引用时需要成立的部分。
@@ -143,11 +210,13 @@ app/pages/widgets/header-container/user-panel.vue     → 头像 + 姓名 + 角�
 
 ## 已知限制（演示级，生产要改）
 
-- 数据全在内存，重启即丢；真实项目接 `knex`（框架已带）+ 数据库。
+- 没有迁移工具：建表走 `db/schema.sql`（只用 `CREATE TABLE IF NOT EXISTS`），改字段要自己写 ALTER 或 `--reset` 重来。真要演进建议上 `knex migrate`。
+- DB 密码默认 `root/admin` 写在 `config/config.default.js`（可用 `DB_PASSWORD` 等环境变量覆盖），生产必须走环境变量 / 密钥管理。
 - JWT 无状态，登出只是清 Cookie；**已签发的 token 在过期前仍然有效**。要真吊销得加黑名单（Redis）。
 - `jwt.secret` 写死在 `config/config.default.js`，生产必须用环境变量注入。
 - 没有角色权限控制（RBAC）：目前「管理员 / 普通用户」只是展示字段，接口没做差异化授权。
 - token 过期后前端只会看到「网络异常」，需要刷新页面才会被 302 到登录页。
+- 没有登录日志表 / 审计，只有 `demo_user.last_login_at` 一个字段。
 
 ## 推送到远端
 

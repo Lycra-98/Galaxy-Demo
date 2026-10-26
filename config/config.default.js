@@ -22,5 +22,35 @@ module.exports = {
         // ⚠️ 生产必须换成环境变量注入，不要写死在仓库里
         secret: 'elpis-demo-jwt-secret-change-me-in-production',
         expiresIn: '2h'
+    },
+
+    /**
+     * 数据库配置
+     *
+     * 框架侧对应：elpis/app/extend/database.js
+     *   const { db } = app.config;
+     *   return require('knex')(db);   → 挂到 app.database
+     *
+     * 注意 client 必须是 'mysql2'：
+     *   MySQL 8.0.34 起弃用、9.0 起移除 mysql_native_password，
+     *   老的 mysql@2 驱动连不上，框架已把依赖从 mysql 换成 mysql2。
+     */
+    db: {
+        client: 'mysql2',
+        connection: {
+            host: process.env.DB_HOST || '127.0.0.1',
+            port: Number(process.env.DB_PORT || 3306),
+            user: process.env.DB_USER || 'root',
+            password: process.env.DB_PASSWORD || 'admin',
+            database: process.env.DB_NAME || 'elpis_demo',
+            charset: 'utf8mb4',
+            timezone: 'local'
+        },
+        pool: {
+            min: 0,
+            max: 10,
+            // 空闲连接 30 秒回收，避免本地开发把 MySQL 连接占满
+            idleTimeoutMillis: 30000
+        }
     }
 };

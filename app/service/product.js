@@ -1,88 +1,113 @@
 /**
- * 业务 Service —— 纯内存数据，不依赖数据库
+ * 商品 Service —— 数据落 MySQL（demo_product）
  *
  * 框架侧对应：
- *   elpis-core/loader/service.js  扫 cwd/app/service/**\/*.js，挂到 app.service.<文件名>
- *   约定：export 一个 (app) => class 的工厂；继承框架导出的 Service.Base
+ *   elpis-core/loader/extend.js     app.database = knex(app.config.db)
+ *   elpis-core/loader/service.js    扫 cwd/app/service/**\/*.js，挂到 app.service.product
+ *
+ * 所以这里直接用 app.database（knex 实例），不需要自己建连接池。
+ * 方法全部 async：controller 里要 await。
  */
 const { Service } = require('elpis');
 
-const STATUS = ['在售', '下架'];
-const NAMES = ['机械键盘', '无线鼠标', '显示器', '降噪耳机', '摄像头', '显示器支架'];
+const TABLE = 'demo_product';
 
-// 造 24 条确定性数据（超过一页，能看出分页）
-const SEED = Array.from({ length: 24 }, (_, i) => {
-    const n = i + 1;
-    return {
-        id: n,
-        name: `${NAMES[i % NAMES.length]}-${String(n).padStart(3, '0')}`,
-        price: Number((49 + ((i * 37) % 900) + (i % 100) / 100).toFixed(2)),
-        status: i % 5 === 0 ? '下架' : '在售'
-    };
-});
+const STATUS_LIST = ['在售', '下架'];
 
 module.exports = (app) => {
-    // 注意：Service.Base 是工厂函数 (app) => class，必须调用一次拿到类
+    // Service.Base 是工厂函数 (app) => class，必须调用一次拿到类
     const BaseService = Service.Base(app);
 
+    // 懒取：确保 extend 已经把 knex 挂到 app.database 上
+    const db = () => app.database;
+
+    /**
+     * 数据库行 → 前端对象
+     * 注意：mysql2 把 DECIMAL 读成字符串（为了不丢精度），要转成数字，
+     * 否则 schema 里 tableOption.toFixed 会拿到字符串。
+     */
+    const toDTO = (row) => {
+        if (!row) { return null; }
+
+        return {
+            id: row.id,
+            name: row.name,
+            price: Number(row.price),
+            status: row.status,
+            createdAt: app.format.dateTime(row.created_at),
+            updatedAt: app.format.dateTime(row.updated_at)
+        };
+    };
+
     return class ProductService extends BaseService {
-        constructor() {
-            super();
-            this.rows = SEED.map(row => ({ ...row }));
-            this.nextId = SEED.length + 1;
-        }
+        async list({ name, status, page, size } = {}) {
+            const query = db()(TABLE);
 
-        list({ name, status, page, size } = {}) {
-            let result = this.rows;
+            if (name) { query.where('name', 'like', `%${name}%`); }
+            if (status) { query.where('status', status); }
 
-            if (name) {
-                result = result.filter(row => row.name.includes(name));
-            }
-            if (status) {
-                result = result.filter(row => row.status === status);
-            }
+            const [{ total }] = await query.clone().count({ total: '*' });
 
-            const p = page && page > 0 ? page : 1;
-            const s = size && size > 0 ? size : 50;
-            const start = (p - 1) * s;
+            const p = page && Number(page) > 0 ? Number(page) : 1;
+            const s = size && Number(size) > 0 ? Number(size) : 50;
+
+            const rows = await query.clone()
+                .select('*')
+                .orderBy('id', 'asc')
+                .limit(s)
+                .offset((p - 1) * s);
 
             return {
-                total: result.length,
-                list: result.slice(start, start + s)
+                total: Number(total),
+                list: rows.map(toDTO)
             };
         }
 
-        find(id) {
-            return this.rows.find(row => row.id === Number(id)) || null;
+        async find(id) {
+            const row = await db()(TABLE).where('id', Number(id)).first();
+            return toDTO(row);
         }
 
-        create(input) {
-            const row = {
-                id: this.nextId++,
+        /** 原始行（含下划线字段），给内部用 */
+        async findRaw(id) {
+            return await db()(TABLE).where('id', Number(id)).first();
+        }
+
+        async create(input = {}) {
+            if (!input.name) { return { error: '商品名称不能为空' }; }
+
+            const [insertId] = await db()(TABLE).insert({
                 name: input.name,
-                price: input.price === undefined ? 0 : input.price,
-                status: input.status || '在售'
-            };
-            this.rows.unshift(row);
-            return row;
+                price: input.price === undefined || input.price === null || input.price === '' ? 0 : Number(input.price),
+                status: STATUS_LIST.includes(input.status) ? input.status : '在售'
+            });
+
+            return { row: await this.find(insertId) };
         }
 
-        update(id, input) {
-            const row = this.find(id);
-            if (!row) { return null; }
+        async update(id, input = {}) {
+            const exists = await this.findRaw(id);
+            if (!exists) { return { error: `商品不存在: ${id}` }; }
 
-            if (input.name !== undefined) { row.name = input.name; }
-            if (input.price !== undefined) { row.price = input.price; }
-            if (input.status !== undefined) { row.status = input.status; }
+            const patch = {};
+            if (input.name !== undefined) { patch.name = input.name; }
+            if (input.price !== undefined && input.price !== null && input.price !== '') {
+                patch.price = Number(input.price);
+            }
+            if (input.status !== undefined && STATUS_LIST.includes(input.status)) {
+                patch.status = input.status;
+            }
 
-            return row;
+            if (Object.keys(patch).length) {
+                await db()(TABLE).where('id', Number(id)).update(patch);
+            }
+
+            return { row: await this.find(id) };
         }
 
-        remove(id) {
-            const index = this.rows.findIndex(row => row.id === Number(id));
-            if (index < 0) { return false; }
-            this.rows.splice(index, 1);
-            return true;
+        async remove(id) {
+            const affected = await db()(TABLE).where('id', Number(id)).del();
+            return affected > 0;
         }
     };
 };

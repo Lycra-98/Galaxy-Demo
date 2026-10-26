@@ -1,5 +1,5 @@
 /**
- * 业务 Controller —— schema 驱动 CRUD 的后端对端
+ * 商品 Controller —— schema 驱动 CRUD 的后端对端
  *
  * 前端调用链（全部由框架提供，业务不写一行前端代码）：
  *   schema-table.vue   GET    /api/proj/product/list?page=1&size=50&name=&status=
@@ -8,19 +8,11 @@
  *   edit-form.vue      PUT    /api/proj/product
  *   table-panel.vue    DELETE /api/proj/product
  *
- * 框架侧对应：
- *   elpis-core/loader/controller.js  扫 cwd/app/controller/**\/*.js，挂到 app.controller.<文件名>
- *   约定：export 一个 (app) => class 的工厂；继承框架导出的 Controller.Base
- *
- * 两个约定必须遵守：
- *   ① 路径以 /api/proj/ 开头 → 命中 projectHandler，缺 proj_key 头返回 446
- *   ② 返回包是 { success, data, metadata }；列表总数放 metadata.total
- *      （schema-table.vue 读的是 res.metadata.total）
+ * 数据已落 MySQL（demo_product），service 层方法都是 async，所以这里必须 await。
  */
 const { Controller } = require('elpis');
 
 module.exports = (app) => {
-    // 注意：Controller.Base 是工厂函数 (app) => class，必须调用一次拿到类
     const BaseController = Controller.Base(app);
 
     return class ProductController extends BaseController {
@@ -29,11 +21,11 @@ module.exports = (app) => {
             const { name, status, page, size } = ctx.request.query;
             const { product: productService } = app.service;
 
-            const { total, list } = productService.list({
+            const { total, list } = await productService.list({
                 name: name || undefined,
                 status: status || undefined,
-                page: page ? Number(page) : undefined,
-                size: size ? Number(size) : undefined
+                page,
+                size
             });
 
             this.success(ctx, list, { total, projKey: ctx.projKey });
@@ -44,7 +36,7 @@ module.exports = (app) => {
             const { id } = ctx.request.query;
             const { product: productService } = app.service;
 
-            const row = productService.find(id);
+            const row = await productService.find(id);
             if (!row) {
                 this.fail(ctx, `商品不存在: ${id}`, 40401);
                 return;
@@ -56,7 +48,14 @@ module.exports = (app) => {
         /** 新增 */
         async create(ctx) {
             const { product: productService } = app.service;
-            this.success(ctx, productService.create(ctx.request.body || {}));
+
+            const { error, row } = await productService.create(ctx.request.body || {});
+            if (error) {
+                this.fail(ctx, error, 40001);
+                return;
+            }
+
+            this.success(ctx, row);
         }
 
         /** 修改 */
@@ -64,9 +63,9 @@ module.exports = (app) => {
             const { product: productService } = app.service;
             const body = ctx.request.body || {};
 
-            const row = productService.update(body.id, body);
-            if (!row) {
-                this.fail(ctx, `商品不存在: ${body.id}`, 40401);
+            const { error, row } = await productService.update(body.id, body);
+            if (error) {
+                this.fail(ctx, error, 40401);
                 return;
             }
 
@@ -78,7 +77,7 @@ module.exports = (app) => {
             const { product: productService } = app.service;
             const { id } = ctx.request.body || {};
 
-            if (!productService.remove(id)) {
+            if (!await productService.remove(id)) {
                 this.fail(ctx, `商品不存在: ${id}`, 40401);
                 return;
             }

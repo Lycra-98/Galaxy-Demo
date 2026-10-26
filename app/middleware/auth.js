@@ -11,6 +11,8 @@
  *   → router
  *
  * 所以到这里时：签名已经验过（445）、参数已经校验过（442）、proj_key 已经取到（446）。
+ *
+ * 注意 currentUser 是 async 的（要回 MySQL 查用户），必须 await。
  */
 const PROTECTED_PREFIX = [
     '/api/proj/',       // 所有业务接口（商品、人员…）
@@ -30,7 +32,7 @@ module.exports = (app) => {
         }
 
         const { auth: authService } = app.service;
-        const user = authService.currentUser(ctx);
+        const user = await authService.currentUser(ctx);
 
         if (!user) {
             ctx.status = 200;

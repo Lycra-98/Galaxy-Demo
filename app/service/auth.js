@@ -6,6 +6,9 @@
  *   不会加 Authorization。用 HttpOnly Cookie 的话，axios 同源请求会自动带上，
  *   前端一行都不用改，dashboard 也能直接受保护。
  *   同时保留 Authorization: Bearer <token> 的支持，方便 Postman / curl 调。
+ *
+ * 注意 currentUser 是 async 的：每次都要回 MySQL 查一次用户，
+ * 这样「账号被停用 / 被删除」能立刻生效，不用等 token 过期。
  */
 const jwt = require('jsonwebtoken');
 const { Service } = require('elpis');
@@ -52,10 +55,10 @@ module.exports = (app) => {
         }
 
         /**
-         * 取当前登录用户（每次回查 user 表，保证「停用/删除」立刻生效）
-         * @returns DTO 或 null
+         * 取当前登录用户（回查 MySQL，保证停用/删除立刻生效）
+         * @returns {Promise<object|null>} DTO 或 null
          */
-        currentUser(ctx) {
+        async currentUser(ctx) {
             const token = this.tokenFromCtx(ctx);
             if (!token) { return null; }
 
@@ -63,7 +66,7 @@ module.exports = (app) => {
             if (!payload) { return null; }
 
             const { user: userService } = app.service;
-            const row = userService.find(payload.id);
+            const row = await userService.find(payload.id);
 
             // 账号被删或已停用 → 视为未登录
             if (!row || row.status !== '启用') { return null; }
