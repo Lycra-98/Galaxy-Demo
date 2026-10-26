@@ -1,0 +1,5 @@
+node_modules/
+app/public/dist/
+logs/
+config/config.local.js
+.vscode/
