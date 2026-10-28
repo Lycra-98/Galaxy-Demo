@@ -1,5 +1,8 @@
 node_modules/
 app/public/dist/
+dist/
 logs/
+*.log
+.DS_Store
 config/config.local.js
 .vscode/

@@ -7,6 +7,10 @@
  *   ③ 最后按 _ENV 合并 config.local.js / config.beta.js / config.prod.js
  *   结果挂到 app.config，业务里用 app.config.xxx 取
  */
+// 登录态密钥唯一来源：Guard 与 AuthService 都读 config.jwtSecreKey，
+// jwt.secret 是 1.0 时期的写法，仍指向同一个值（等 Koa 版 service 删除后可以只留 jwtSecreKey）
+const JWT_SECRET = process.env.JWT_SECRET || 'elpis-demo-jwt-secret-change-me-in-production';
+
 module.exports = {
     name: 'elpis-demo',
     desc: '用本地 elpis(part1) 框架跑起来的最小业务仓',
@@ -17,10 +21,16 @@ module.exports = {
         version: '1.0.0'
     },
 
-    // 登录态配置（被 app/service/auth.js 读取）
+    // 登录态配置
+    //
+    // jwtSecreKey —— Nest 侧统一读这个键（AuthTokenGuard 与 AuthService 共用同一份，
+    //   不允许各自写死）。下面的 jwt.secret 是 1.0 时期的写法，指向同一个值，
+    //   等 Koa 版 app/service/auth.js 删除后可以只保留 jwtSecreKey。
+    jwtSecreKey: JWT_SECRET,
+
     jwt: {
         // ⚠️ 生产必须换成环境变量注入，不要写死在仓库里
-        secret: 'elpis-demo-jwt-secret-change-me-in-production',
+        secret: JWT_SECRET,
         expiresIn: '2h'
     },
 
