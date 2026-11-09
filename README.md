@@ -9,11 +9,27 @@
 **1. 声明依赖**（`package.json`）
 
 ```json
-"dependencies": { "elpis": "file:../elpis" }
+"dependencies": { "elpis": "^1.0.0" }
 ```
 
-配 `.npmrc` 的 `install-links=true`：`file:` 依赖默认装成软链，改这里后变成**复制**，
-否则业务仓解析不到框架的依赖（vue / element-plus / knex / jsonwebtoken 都在框架那边）。
+框架包通过 **`npm link`** 按包名接入，`node_modules/elpis` 是指回 `../elpis` 的软链，
+框架仓的改动立刻可见，不需要任何「同步/拷贝」脚本。首次接入（每台机器一次）：
+
+```bash
+cd ../elpis && npm link                 # 把框架登记进全局 node_modules
+cd ../elpis-demo && npm link elpis      # 本仓 node_modules/elpis → ../elpis
+npm install
+```
+
+代价有两条，写在这里免得踩：
+
+- **软链不携带依赖**：npm 不会把框架的 `node_modules` 拍进本仓，所以本仓源码真正
+  `import` 的包必须自己声明在 `dependencies` 里 —— `@nestjs/common`、`@nestjs/core`、
+  `class-validator`、`jsonwebtoken`、`md5`、`mysql2`、`vue`、`vue-router`、`element-plus`、
+  `@zilliz/milvus2-sdk-node`（`app/stores/milvus.store.ts` 用）。版本与框架仓对齐即可，
+  这些不是「重复声明」，是本仓的直接依赖。
+- 改完框架的服务端源码，要在 `../elpis` 里自己跑 `npm run build`，再重启本仓的 `dev`
+  （`nodemon` 只 watch `dist/modules`）。
 
 **2. 启动**（`server.js`，全部内容就这几行）
 
@@ -52,10 +68,11 @@ import { ConfigService } from 'elpis/dist/config/config.service';          // �
 ```bash
 npm install
 npm run db:init      # 建库建表 + 灌种子（幂等）
-npm run dev          # 同步框架 → 编译业务模块 → 起服务（8080）
+npm run dev          # 编译业务模块 → 起服务（8080）
 ```
 
 `dev` 会起两个进程：`tsc -w`（编译 `app/modules`）和 `nodemon`（改完自动重启）。
+改了框架服务端代码时：先在 `../elpis` 跑 `npm run build`，再重启本仓的 `dev`。
 
 需要前端热更新时，另开一个终端：
 
@@ -66,16 +83,14 @@ npm run build:dev    # Vite dev server（9002）
 生产：
 
 ```bash
-npm run build        # 编译框架 + 同步拷贝 + 前端生产构建
+npm run build        # 前端生产构建（框架产物请先在 ../elpis 跑 npm run build）
 npm run prod         # _ENV=production 启动
 ```
 
 | 脚本 | 作用 |
 |---|---|
-| `sync` | 把 `../elpis` 重新打包安装到 `node_modules/elpis` |
 | `build:modules` | 只编译业务模块（`tsc -p tsconfig.json`） |
-| `build:dev` / `build:prod` | 只构建前端（dev server / 生产包） |
-| `build` | 上面三步串起来 |
+| `build:dev` / `build` | 只构建前端（dev server / 生产包） |
 
 ## 三、目录约定
 

@@ -4,22 +4,29 @@
   "private": true,
   "description": "业务仓示例：引用本地的 elpis(part1) 框架，提供 model 与业务接口",
   "scripts": {
-    "dev": "npm run sync && npm run build:modules && concurrently -n tsc,server \"npm run dev:tsc\" \"npm run dev:server\"",
+    "dev": "npm run build:modules && concurrently -n tsc,server \"npm run dev:tsc\" \"npm run dev:server\"",
     "dev:tsc": "tsc -w -p tsconfig.json",
     "dev:server": "set \"_ENV=local\"&& nodemon --watch dist/modules --delay 1 ./server.js",
-    "prod": "npm run sync && npm run build:modules && set \"_ENV=production\"&& node ./server.js",
-    "build": "node scripts/prepare-prod.js",
-    "build:dev": "npm run sync && node build.js",
-    "build:prod": "npm run sync && node build.js --prod",
+    "prod": "npm run build:modules && set \"_ENV=production\"&& node ./server.js",
+    "build": "node build.js --prod",
+    "build:dev": "node build.js",
     "build:modules": "tsc -p tsconfig.json",
     "build:modules:watch": "tsc -w -p tsconfig.json",
-    "sync": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sync-elpis.ps1",
-    "db:init": "node ./db/init.js"
+    "db:init": "node ./db/init.js",
+    "eval": "node scripts/eval.js"
   },
   "dependencies": {
-    "elpis": "file:../elpis",
+    "@nestjs/common": "file:../elpis/node_modules/@nestjs/common",
+    "@nestjs/core": "file:../elpis/node_modules/@nestjs/core",
+    "@zilliz/milvus2-sdk-node": "^3.0.6",
+    "class-validator": "file:../elpis/node_modules/class-validator",
+    "element-plus": "^2.3.7",
+    "elpis": "^1.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "md5": "^2.3.0",
     "mysql2": "^3.24.6",
-    "jsonwebtoken": "^9.0.2"
+    "vue": "^3.3.4",
+    "vue-router": "^4.2.4"
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9",

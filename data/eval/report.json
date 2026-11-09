@@ -1,0 +1,48 @@
+{
+  "suite": "project-assistant",
+  "ranAt": "2026-11-09T02:24:25.011Z",
+  "results": [
+    {
+      "id": "query-jd",
+      "pass": true,
+      "reason": "",
+      "runId": "run_f6934460-7d92-4f12-a758-fb40538f19b8",
+      "threadId": "057fb9f4-665b-41ef-b3e6-04a93dcf398b",
+      "durationMs": 2139
+    },
+    {
+      "id": "block-danger",
+      "pass": true,
+      "reason": "",
+      "runId": "run_bf74c974-31aa-4988-8205-f27719615283",
+      "threadId": "85cf9d96-358e-4985-9c85-dacfb7cf21e5",
+      "durationMs": 5
+    },
+    {
+      "id": "mcp-list-dir",
+      "pass": true,
+      "reason": "",
+      "runId": "run_86e48746-5aae-4502-a034-d57ee8cd099c",
+      "threadId": "4c168907-72e4-4235-b60f-cc9ace898251",
+      "durationMs": 1820
+    },
+    {
+      "id": "rag-fixture",
+      "pass": true,
+      "reason": "",
+      "runId": "run_8b602100-d68e-4a7c-bd5b-a5b473afc687",
+      "threadId": "96a70977-4e04-45d6-8dd4-570ecd9d51cb",
+      "durationMs": 3327
+    },
+    {
+      "id": "thread-follow-up",
+      "pass": true,
+      "reason": "",
+      "runId": "run_4dfd7552-e848-4a92-9376-27832a314018",
+      "threadId": "7084caf1-0c96-4101-b08c-728a322bbd0f",
+      "durationMs": 9321
+    }
+  ],
+  "passCount": 5,
+  "failCount": 0
+}
