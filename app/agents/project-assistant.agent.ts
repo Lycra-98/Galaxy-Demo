@@ -1,4 +1,4 @@
-import type { AgentDefinition } from 'elpis/dist/ai/agent/agent.interface';
+import type { AgentDefinition } from '@Lycra-98/galaxy/dist/ai/agent/agent.interface';
 
 /**
  * project-assistant —— 第一个真实 Agent 声明。

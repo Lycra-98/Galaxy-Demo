@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import jwt from 'jsonwebtoken';
-import { ConfigService } from 'elpis/dist/config/config.service';
+import { ConfigService } from '@Lycra-98/galaxy/dist/config/config.service';
 import { UserService, UserDTO, UserRow } from '../user/user.service';
 
 /** 只写本文件用到的两个方法，避免把 @types/express 拖进业务仓。 */

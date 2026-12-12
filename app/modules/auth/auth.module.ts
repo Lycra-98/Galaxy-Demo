@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ExtendModule } from 'elpis/dist/extend/extend.module';
+import { ExtendModule } from '@Lycra-98/galaxy/dist/extend/extend.module';
 import { UserModule } from '../user/user.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';

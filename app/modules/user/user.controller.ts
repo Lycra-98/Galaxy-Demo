@@ -9,7 +9,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { BaseController } from 'elpis/dist/common/base/base.controller';
+import { BaseController } from '@Lycra-98/galaxy/dist/common/base/base.controller';
 import { UserService } from './user.service';
 import {
   CreateUserDto,

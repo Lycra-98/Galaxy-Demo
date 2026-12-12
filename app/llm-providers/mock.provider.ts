@@ -2,7 +2,7 @@ import type {
   LlmChatOptions,
   LlmMessage,
   LlmProvider,
-} from 'elpis/dist/ai/contracts';
+} from '@Lycra-98/galaxy/dist/ai/contracts';
 
 /**
  * mock provider —— 断网 / 评测复现用的固定回答。

@@ -5,8 +5,8 @@
  *   npm run dev              # 起服务（顺带 sync 框架 + build:modules；首次必须）
  *   npm run eval             # 另开一个终端跑批
  *
- * 为什么必须先 npm run dev：本脚本 require('elpis') 取断言库，
- * 而 node_modules/elpis 是框架的**拷贝**（file: 依赖 + install-links），
+ * 为什么必须先 npm run dev：本脚本 require('@Lycra-98/galaxy') 取断言库，
+ * 而 node_modules/@Lycra-98/galaxy 是框架的**发布包**，
  * 只有 dev 里的 sync 会把它更新到最新产物；单跑 eval 可能还在旧拷贝上。
  *
  * 它做的事：
@@ -14,7 +14,7 @@
  *   2. 先灌一次库（rag-fixture 需要有索引），再登录；
  *   3. **走真实 HTTP** 打 /api/ai/agent/run —— 不 import Orchestrator。
  *      只有走端点，鉴权、验签、DTO 校验才会一起被测到；
- *   4. 用**框架给的**断言库判定（require('elpis').assertions），把报告写到
+ *   4. 用**框架给的**断言库判定（require('@Lycra-98/galaxy').assertions），把报告写到
  *      reportPath —— eval 页读的是同一份文件；
  *   5. 有 fail 就 exit(1)，给 CI 留口子。
  *
@@ -126,14 +126,14 @@ function loadCases(casesGlob, rootDir) {
 
 // ── 断言 ──────────────────────────────────────────────────────────────────
 /**
- * 断言库由框架提供（elpis/index.js 的 assertions getter → dist/ai/eval/assertions）。
+ * 断言库由框架提供（@Lycra-98/galaxy/index.js 的 assertions getter → dist/ai/eval/assertions）。
  *
  * 不在这里维护第二套判定标准：pass/fail 的口径只有框架一处，
  * 评测结论才和 Trace 里的 step 语义一致。
  */
 function loadAssertions() {
-	// 施工单写的是 @fsiaonma/elpis，本地 file: 依赖的实际包名是 elpis，两个都试一次
-	const moduleIds = ['elpis'];
+	// 框架发布包名
+	const moduleIds = ['@Lycra-98/galaxy'];
 
 	for (const id of moduleIds) {
 		let mod;
@@ -156,7 +156,7 @@ function loadAssertions() {
 	}
 
 	throw new Error(
-		'框架没有导出 assertions.runAssertions（需要 elpis 已 build，且版本含 T11 评测断言）'
+		'框架没有导出 assertions.runAssertions（需要 @Lycra-98/galaxy 版本含 T11 评测断言）'
 	);
 }
 

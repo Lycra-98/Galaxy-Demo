@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { promises as fs } from 'fs';
 import * as path from 'path';
-import { ConfigService } from 'elpis/dist/config/config.service';
+import { ConfigService } from '@Lycra-98/galaxy/dist/config/config.service';
 
 /** 一条用例的结果 —— 与 scripts/eval.js 写进报告的字段一一对应。 */
 export interface EvalResultItem {

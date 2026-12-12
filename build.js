@@ -12,7 +12,7 @@
 const env = process.argv.includes('--prod') ? 'production' : 'local';
 
 console.log(`[build] frontendBuild('${env}')`);
-require('elpis').frontendBuild(env);
+require('@Lycra-98/galaxy').frontendBuild(env);
 
 if (env === 'local') {
     console.log('[build] dev server 起来后，页面入口仍然走 Koa：http://127.0.0.1:8080/view/dashboard');

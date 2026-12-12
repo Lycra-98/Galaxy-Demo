@@ -1,4 +1,4 @@
-import type { AgentDefinition } from 'elpis/dist/ai/agent/agent.interface';
+import type { AgentDefinition } from '@Lycra-98/galaxy/dist/ai/agent/agent.interface';
 
 /**
  * Agent 空壳示例 —— **纯声明**，不含任何执行逻辑。

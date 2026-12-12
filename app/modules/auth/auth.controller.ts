@@ -8,8 +8,8 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import { BaseController } from 'elpis/dist/common/base/base.controller';
-import { LoggerProvider } from 'elpis/dist/extend/logger.provider';
+import { BaseController } from '@Lycra-98/galaxy/dist/common/base/base.controller';
+import { LoggerProvider } from '@Lycra-98/galaxy/dist/extend/logger.provider';
 import { AuthService } from './auth.service';
 import { UserService } from '../user/user.service';
 import { LoginDto } from './dto/login.dto';

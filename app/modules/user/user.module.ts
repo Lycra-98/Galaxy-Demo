@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ExtendModule } from 'elpis/dist/extend/extend.module';
+import { ExtendModule } from '@Lycra-98/galaxy/dist/extend/extend.module';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
 

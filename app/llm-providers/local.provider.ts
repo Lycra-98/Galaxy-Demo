@@ -2,7 +2,7 @@ import type {
   LlmChatOptions,
   LlmMessage,
   LlmProvider,
-} from 'elpis/dist/ai/contracts';
+} from '@Lycra-98/galaxy/dist/ai/contracts';
 
 /**
  * local provider —— 「内网自部署模型」这一类扩展的示范。

@@ -1,6 +1,6 @@
 # elpis-demo
 
-`elpis` 框架的业务仓示例。**它不是项目骨架，而是接入框架的最小验证：**
+`@Lycra-98/galaxy` 框架的业务仓示例。**它不是项目骨架，而是接入框架的最小验证：**
 业务只提供 `model/` 的页面元数据和 `app/modules/` 的后端接口，
 表格 / 搜索 / 表单全部由框架按 schema 渲染。
 
@@ -9,33 +9,29 @@
 **1. 声明依赖**（`package.json`）
 
 ```json
-"dependencies": { "elpis": "^1.0.0" }
+"dependencies": { "@Lycra-98/galaxy": "^1.0.0" }
 ```
 
-框架包通过 **`npm link`** 按包名接入，`node_modules/elpis` 是指回 `../elpis` 的软链，
-框架仓的改动立刻可见，不需要任何「同步/拷贝」脚本。首次接入（每台机器一次）：
+框架包通过 npm 按包名接入。首次接入或依赖更新后执行：
 
 ```bash
-cd ../elpis && npm link                 # 把框架登记进全局 node_modules
-cd ../elpis-demo && npm link elpis      # 本仓 node_modules/elpis → ../elpis
 npm install
 ```
 
 代价有两条，写在这里免得踩：
 
-- **软链不携带依赖**：npm 不会把框架的 `node_modules` 拍进本仓，所以本仓源码真正
-  `import` 的包必须自己声明在 `dependencies` 里 —— `@nestjs/common`、`@nestjs/core`、
+- **直接依赖必须显式声明**：本仓源码真正 `import` 的包需要声明在 `dependencies` 里 ——
+  `@nestjs/common`、`@nestjs/core`、
   `class-validator`、`jsonwebtoken`、`md5`、`mysql2`、`vue`、`vue-router`、`element-plus`、
   `@zilliz/milvus2-sdk-node`（`app/stores/milvus.store.ts` 用）。版本与框架仓对齐即可，
   这些不是「重复声明」，是本仓的直接依赖。
-- 改完框架的服务端源码，要在 `../elpis` 里自己跑 `npm run build`，再重启本仓的 `dev`
-  （`nodemon` 只 watch `dist/modules`）。
+- 升级框架服务端代码后，重新执行 `npm install`，再重启本仓的 `dev`。
 
 **2. 启动**（`server.js`，全部内容就这几行）
 
 ```js
 process.env._ENV = process.env._ENV || 'local';
-const { serverStart } = require('elpis');
+const { serverStart } = require('@Lycra-98/galaxy');
 serverStart({ name: 'elpis-demo 商品中心', homePage: '/view/dashboard' });
 ```
 
@@ -43,7 +39,7 @@ serverStart({ name: 'elpis-demo 商品中心', homePage: '/view/dashboard' });
 
 ```js
 const env = process.argv.includes('--prod') ? 'production' : 'local';
-require('elpis').frontendBuild(env);
+require('@Lycra-98/galaxy').frontendBuild(env);
 ```
 
 **4. 编译业务模块**（`tsconfig.json` + `npm run build:modules`）
@@ -56,9 +52,9 @@ require('elpis').frontendBuild(env);
 业务代码引用框架能力用深路径：
 
 ```ts
-import { BaseController } from 'elpis/dist/common/base/base.controller';   // success / fail
-import { ExtendModule } from 'elpis/dist/extend/extend.module';            // Database/Logger
-import { ConfigService } from 'elpis/dist/config/config.service';          // 读配置
+import { BaseController } from '@Lycra-98/galaxy/dist/common/base/base.controller';   // success / fail
+import { ExtendModule } from '@Lycra-98/galaxy/dist/extend/extend.module';            // Database/Logger
+import { ConfigService } from '@Lycra-98/galaxy/dist/config/config.service';          // 读配置
 ```
 
 ## 二、启动
@@ -72,7 +68,7 @@ npm run dev          # 编译业务模块 → 起服务（8080）
 ```
 
 `dev` 会起两个进程：`tsc -w`（编译 `app/modules`）和 `nodemon`（改完自动重启）。
-改了框架服务端代码时：先在 `../elpis` 跑 `npm run build`，再重启本仓的 `dev`。
+升级框架服务端代码时：重新 `npm install`，再重启本仓的 `dev`。
 
 需要前端热更新时，另开一个终端：
 
@@ -83,7 +79,7 @@ npm run build:dev    # Vite dev server（9002）
 生产：
 
 ```bash
-npm run build        # 前端生产构建（框架产物请先在 ../elpis 跑 npm run build）
+npm run build        # 前端生产构建
 npm run prod         # _ENV=production 启动
 ```
 

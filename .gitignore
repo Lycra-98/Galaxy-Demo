@@ -7,6 +7,9 @@ logs/
 config/config.local.js
 .vscode/
 
+# 本地 npm registry 与凭据配置，模板见 .npmrc.example
+.npmrc
+
 # trace 落盘（ai.store.trace = './data/trace'）
 # 只忽略运行产物，保留目录本身 —— .gitkeep 让空目录也能进仓库
 data/trace/*.json

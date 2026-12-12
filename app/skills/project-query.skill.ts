@@ -1,6 +1,6 @@
-import type { SkillContext, SkillDefinition } from 'elpis/dist/ai/skill/skill.interface';
-import { ModelService } from 'elpis/dist/modules/project/model.service';
-import { ProjectService } from 'elpis/dist/modules/project/project.service';
+import type { SkillContext, SkillDefinition } from '@Lycra-98/galaxy/dist/ai/skill/skill.interface';
+import { ModelService } from '@Lycra-98/galaxy/dist/modules/project/model.service';
+import { ProjectService } from '@Lycra-98/galaxy/dist/modules/project/project.service';
 
 /**
  * project-query —— 第一个真实技能。

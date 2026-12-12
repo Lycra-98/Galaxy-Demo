@@ -1,7 +1,7 @@
 import type {
   SkillContext,
   SkillDefinition,
-} from 'elpis/dist/ai/skill/skill.interface';
+} from '@Lycra-98/galaxy/dist/ai/skill/skill.interface';
 
 /**
  * 技能空壳示例 —— 只用来说明文件约定，**不含任何业务逻辑**。

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DatabaseProvider } from 'elpis/dist/extend/database.provider';
+import { DatabaseProvider } from '@Lycra-98/galaxy/dist/extend/database.provider';
 
 /** knex 实例形状（可调用 + 带 fn），与 user.service.ts 同一个理由。 */
 type KnexLike = ((table: string) => any) & {

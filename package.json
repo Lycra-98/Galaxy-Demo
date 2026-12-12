@@ -16,12 +16,12 @@
     "eval": "node scripts/eval.js"
   },
   "dependencies": {
-    "@nestjs/common": "file:../elpis/node_modules/@nestjs/common",
-    "@nestjs/core": "file:../elpis/node_modules/@nestjs/core",
+    "@Lycra-98/galaxy": "^1.0.0",
+    "@nestjs/common": "^12",
+    "@nestjs/core": "^12",
     "@zilliz/milvus2-sdk-node": "^3.0.6",
-    "class-validator": "file:../elpis/node_modules/class-validator",
+    "class-validator": "^0.15.1",
     "element-plus": "^2.3.7",
-    "elpis": "^1.0.0",
     "jsonwebtoken": "^9.0.2",
     "md5": "^2.3.0",
     "mysql2": "^3.24.6",

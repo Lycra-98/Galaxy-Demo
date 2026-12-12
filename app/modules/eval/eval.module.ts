@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ExtendModule } from 'elpis/dist/extend/extend.module';
-import { RagModule } from 'elpis/dist/ai/rag/rag.module';
+import { ExtendModule } from '@Lycra-98/galaxy/dist/extend/extend.module';
+import { RagModule } from '@Lycra-98/galaxy/dist/ai/rag/rag.module';
 import { EvalController } from './eval.controller';
 import { EvalService } from './eval.service';
 

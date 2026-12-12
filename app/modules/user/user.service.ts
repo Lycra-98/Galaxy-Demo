@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import path from 'path';
-import { DatabaseProvider } from 'elpis/dist/extend/database.provider';
+import { DatabaseProvider } from '@Lycra-98/galaxy/dist/extend/database.provider';
 
 /**
  * knex 实例的类型形状。

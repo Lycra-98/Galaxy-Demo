@@ -1,8 +1,8 @@
 import { Controller, Get, Post } from '@nestjs/common';
 import * as path from 'path';
-import { BaseController } from 'elpis/dist/common/base/base.controller';
-import { ConfigService } from 'elpis/dist/config/config.service';
-import { RetrieverService } from 'elpis/dist/ai/rag/retriever.service';
+import { BaseController } from '@Lycra-98/galaxy/dist/common/base/base.controller';
+import { ConfigService } from '@Lycra-98/galaxy/dist/config/config.service';
+import { RetrieverService } from '@Lycra-98/galaxy/dist/ai/rag/retriever.service';
 import { EvalService } from './eval.service';
 
 /** 配置缺省时的素材目录（与 config/config.default.js 的 ai.store.vector.fixturesPath 一致）。 */

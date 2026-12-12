@@ -1,0 +1,5 @@
+registry=https://registry.npmmirror.com/
+@langchain:registry=https://registry.npmjs.org/
+@Lycra-98:registry=https://npm.pkg.github.com/
+//npm.pkg.github.com/:_authToken=<YOUR_GITHUB_TOKEN>
+replace-registry-host=never

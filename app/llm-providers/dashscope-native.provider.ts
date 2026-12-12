@@ -2,7 +2,7 @@ import type {
   LlmChatOptions,
   LlmMessage,
   LlmProvider,
-} from 'elpis/dist/ai/contracts';
+} from '@Lycra-98/galaxy/dist/ai/contracts';
 
 /**
  * 原生协议 provider —— **对照标本，本节不调用**。

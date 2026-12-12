@@ -5,7 +5,7 @@
 ## 约定
 
 ```ts
-import type { SkillContext, SkillDefinition } from 'elpis/dist/ai/skill/skill.interface';
+import type { SkillContext, SkillDefinition } from '@Lycra-98/galaxy/dist/ai/skill/skill.interface';
 
 const xSkill: SkillDefinition = {
   name: 'x',                  // 注册用的唯一名
@@ -21,7 +21,7 @@ export default xSkill;
 ```
 
 - **必须显式标注参数类型**：`input: unknown`、`ctx: SkillContext`（demo 开着 `noImplicitAny`，隐式 any 直接编译失败）。
-- 类型从框架的编译产物引（`elpis/dist/...`），不要在本仓复制一份接口。
+- 类型从框架的编译产物引（`@Lycra-98/galaxy/dist/...`），不要在本仓复制一份接口。
 - 技能里只写「一次能力调用」，**不要**在这里做编排或多步流程 —— 那是框架 runtime 的事。
 
 ## 编译

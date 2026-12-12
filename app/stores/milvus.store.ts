@@ -2,8 +2,8 @@ import type {
   VectorHit,
   VectorRecord,
   VectorStore,
-} from 'elpis/dist/ai/store/store.interface';
-import type { VectorStoreOptions } from 'elpis/dist/ai/store/internal/load-store-config';
+} from '@Lycra-98/galaxy/dist/ai/store/store.interface';
+import type { VectorStoreOptions } from '@Lycra-98/galaxy/dist/ai/store/internal/load-store-config';
 
 import { MilvusClient, DataType } from '@zilliz/milvus2-sdk-node';
 

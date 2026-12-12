@@ -5,7 +5,7 @@
 ## 约定
 
 ```ts
-import type { AgentDefinition } from 'elpis/dist/ai/agent/agent.interface';
+import type { AgentDefinition } from '@Lycra-98/galaxy/dist/ai/agent/agent.interface';
 
 const xAgent: AgentDefinition = {
   name: 'x',
