@@ -14,7 +14,7 @@
  */
 process.env._ENV = process.env._ENV || 'local';
 
-const { serverStart } = require('elpis');
+const { serverStart } = require('@Lycra-98/galaxy');
 
 serverStart({
     // 框架仓和业务仓都叫 elpis 会混淆，这里用业务名

@@ -1,5 +1,30 @@
 node_modules/
 app/public/dist/
+dist/
 logs/
+*.log
+.DS_Store
 config/config.local.js
 .vscode/
+
+# 本地 npm registry 与凭据配置，模板见 .npmrc.example
+.npmrc
+
+# trace 落盘（ai.store.trace = './data/trace'）
+# 只忽略运行产物，保留目录本身 —— .gitkeep 让空目录也能进仓库
+data/trace/*.json
+
+# 向量索引（ai.store.vector.path = './data/vector'）
+# 索引是**产物**，可随时用 POST /api/ai/rag/ingest 重建，所以不入库；
+# 但目录本身要留着（.gitkeep），否则首次启动时写文件会失败。
+# 注意：data/fixtures/ 是**输入**，必须入库 —— 所以这里只忽略 vector 目录。
+data/vector/*.json
+data/vector/*.tmp
+
+# 线程记忆（ai.store.memory.path = './data/memory'）
+# 一个线程一个 <threadId>.json，是运行产物；目录本身要留着（.gitkeep），
+# 否则首次追问时写文件会失败。
+data/memory/*.json
+
+# ai.store.* 未配置时的 fallback 目录
+.elpis/
